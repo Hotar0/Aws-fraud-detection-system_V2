@@ -1,0 +1,5 @@
+boto3
+xgboost
+joblib
+numpy
+scikit-learn

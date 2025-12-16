@@ -1,0 +1,39 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Stack de Detección de Fraude (Proyecto 14) - Version Hibrida A/B
+
+Globals:
+  Function:
+    Timeout: 30
+    MemorySize: 2048  # Damos buena memoria para cargar los modelos
+    Runtime: python3.9
+    Environment:
+      Variables:
+        FRAUD_CASES_TABLE: FraudCasesTable
+        USER_PROFILE_TABLE: UserProfileTable
+
+Resources:
+  FraudDetectorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: FraudDetectionSystem/02_Lambda_Processor/
+      Handler: lambda_function.lambda_handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: FraudCasesTable
+        - DynamoDBCrudPolicy:
+            TableName: UserProfileTable
+      Events:
+        MySQSTrigger:
+          Type: SQS
+          Properties:
+            # Esto busca tu cola SQS existente automáticamente
+            Queue: !Sub arn:aws:sqs:${AWS::Region}:${AWS::AccountId}:FraudTransactionsQueue
+            BatchSize: 10
+            Enabled: true
+
+Outputs:
+  FraudFunctionArn:
+    Description: "ARN de la Lambda de Fraude"
+    Value: !GetAtt FraudDetectorFunction.Arn
